@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reset the reasons page</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#FFE4EF;color:#4A1030;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:480px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}p{margin:0 0 12px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #FFB3D4;background:#fff;border-radius:12px;padding:12px 14px;min-height:48px;width:100%;text-align:left}
+button:focus-visible{outline:3px solid #C2185B;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.go{background:#C2185B;color:#FFE4EF;border-color:#C2185B;text-align:center;font-weight:600}
+.mid{text-align:center;margin-top:10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}small{display:block;color:#8A4A66;font-size:14px}
+#ask{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid #FFB3D4;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #4b152826}
+#ask div{max-width:448px;margin:0 auto}
+</style></head><body><main>
+<h1>Reset the reasons page</h1><p id="now" aria-live="polite">Loading...</p>
+<div id="ui" hidden>
+<button class="go" id="last">Undo the last scan</button>
+<button class="mid" id="undo" hidden>Undo my last reset</button>
+<h2>Go back to a day</h2><p>Everything after the day you pick gets locked again, and its plants leave the field.</p><ul id="days"></ul>
+<h2>Start over</h2><button id="zero">Lock everything and start with the Christmas video</button>
+</div></main>
+<div id="ask" hidden role="dialog" aria-label="Confirm"><div><p id="q"></p><button class="go" id="yes">Yes, reset it</button><button class="mid" id="no">Cancel</button></div></div>
+<script src="config.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), code = location.hash.slice(1), url = CONFIG.API;
+  const say = t => { $("now").textContent = t };
+  let state, undo, titles = {}, act = null;
+  const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const name = c => titles[c] || c;
+  function draw(note) {
+    const h = state ? state.history : [], n = h.length;
+    say((note ? note + " " : "") + (n ? n + (n === 1 ? " day" : " days") + " unlocked. Last one: " + name(h[n - 1].c) + " (" + day(h[n - 1].d) + ")." : "Nothing unlocked yet. Her first scan plays the Christmas video."));
+    $("ui").hidden = !n && !undo; $("last").hidden = $("zero").hidden = !n; $("undo").hidden = !undo;
+    $("days").textContent = "";
+    for (let i = n - 2; i >= 0; i--) {
+      const li = document.createElement("li"), b = document.createElement("button"), s = document.createElement("small");
+      b.textContent = day(h[i].d); s.textContent = name(h[i].c); b.appendChild(s);
+      b.onclick = () => ask("Go back to " + day(h[i].d) + "? Her next scan plays what comes after \"" + name(h[i].c) + "\".", { keep: i + 1 });
+      li.appendChild(b); $("days").appendChild(li);
+    }
+  }
+  function ask(q, a) { act = a; $("q").textContent = q; $("ask").hidden = false; $("yes").focus() }
+  $("last").onclick = () => { const h = state.history, l = h[h.length - 1]; ask("Lock \"" + name(l.c) + "\" again? Her next scan is treated as a new day.", { keep: h.length - 1 }) };
+  $("zero").onclick = () => ask("Start completely over? Her next scan plays the Christmas video.", { keep: 0 });
+  $("undo").onclick = () => ask("Put it back the way it was before your last reset?", { undo: true });
+  $("no").onclick = () => { $("ask").hidden = true };
+  $("yes").onclick = async () => {
+    $("ask").hidden = true; say("Working..."); document.querySelectorAll("#ui button").forEach(b => { b.disabled = true });
+    try {
+      const r = await (await fetch(url, { method: "POST", body: JSON.stringify(Object.assign({ a: code, e: state.e || 0, days: state.history.length }, act)) })).json();
+      if (r.state) state = r.state; if (r.ok) undo = r.undo;
+      draw(r.ok ? "Done. It takes effect the next time she scans." : r.changed ? "She scanned while this page was open, so nothing was reset. Check below and try again." : "That didn't work.");
+    } catch (e) { say("No answer. Reload this page to see whether it went through.") }
+    document.querySelectorAll("#ui button").forEach(b => { b.disabled = false });
+  };
+  try {
+    const r = await (await fetch(url + "?a=" + encodeURIComponent(code), { cache: "no-store" })).json();
+    if (!r.ok) return say("This link isn't right. Use the full private link.");
+    titles = r.names; state = r.state; undo = r.undo; draw();
+  } catch (e) { say("Couldn't load. Check your connection and reload.") }
+})();
+</script></body></html>
