@@ -86,8 +86,8 @@
   }
   function draw(grow) {
     const un = L.unlocked(state), latest = state && state.history.length ? state.history[state.history.length - 1].c : null;
-    const said = un.filter(c => c !== "intro" && c !== "ending").length, left = un.includes("ending") ? 0 : pack.total - said;
-    $("count").textContent = !un.length ? "One a day, starting with your first scan" : !said ? "The first of many · " + left + " reasons to come" : left ? said + " of " + pack.total + " · " + left + " still to come" : "All " + said + " of them";
+    const said = un.filter(c => c !== "ending").length, left = un.includes("ending") ? 0 : pack.total - said;
+    $("count").textContent = !un.length ? "One a day, starting with your first scan" : said === 1 ? "The first of many · " + left + " still to come" : left ? said + " of " + pack.total + " · " + left + " still to come" : "All " + said + " of them";
     $("field").querySelectorAll("img").forEach(i => i.remove());
     for (const f of L.field(state, pack.items)) {
       const i = document.createElement("img"); i.alt = ""; i.src = icon(f.plant); i.width = i.height = f.s; i.style.left = f.x / 3.5 + "%"; i.style.top = f.y + "px";

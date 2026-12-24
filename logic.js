@@ -2,6 +2,7 @@
    pack = what the private script sends: { total, reasons, holidays: { date: clip }, items: { clip: { n: name, t: text, p: plant, v: YouTube id } } } */
 (function (root) {
   const REPEAT = [1, 2, 3, 4, 5].map(n => "repeat " + n);
+  const LAST_DAY = "2027-12-25";   /* the ending never plays before the last holiday */
   const dayNo = d => Math.round(Date.parse(d + "T00:00:00Z") / 864e5);
   const dayStr = n => new Date(n * 864e5).toISOString().slice(0, 10);
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -9,10 +10,11 @@
   const inLine = c => /^reason \d+$/.test(c) || c === "ending";
 
   /* total = everything she collects in the year: the numbered reasons plus the holidays, which take their own day. */
+  /* The opener already holds reason 1, so the line runs from reason 2 to the last one, then the ending. */
   /* Which clip is next in line. The place is counted from the history, so a rewind can never leave it wrong. */
   function nextInLine(s, last) {
-    const n = s.history.filter(h => inLine(h.c)).length % (last + 1);
-    return n === last ? "ending" : "reason " + (n + 1);
+    const n = s.history.filter(h => inLine(h.c)).length % last;
+    return n === last - 1 ? "ending" : "reason " + (n + 2);
   }
 
   /* One real tag scan. Returns the new state and the clip to play. missing = a clip that should have been up. */
@@ -29,12 +31,12 @@
     }
     const holiday = pack.holidays[date];
     if (holiday && up(holiday)) return add("holiday", holiday);
-    const c = nextInLine(s, pack.reasons);
-    if (up(c)) return add(c === "ending" ? "ending" : "today", c, holiday);
+    const c = nextInLine(s, pack.reasons), early = c === "ending" && date < LAST_DAY;
+    if (up(c) && !early) return add(c === "ending" ? "ending" : "today", c, holiday);
     /* Not uploaded yet: an old one plays as a favorite and nothing moves, so the next scan tries again. */
     const seen = [...new Set(s.history.map(h => h.c))].filter(up), said = seen.filter(x => /^reason /.test(x));
     const from = said.length ? said : seen;
-    return { state: s, kind: "favorite", play: from.length ? from[dayNo(date) % from.length] : null, missing: c };
+    return { state: s, kind: "favorite", play: from.length ? from[dayNo(date) % from.length] : null, missing: early ? undefined : c };
   }
 
   /* Everything unlocked, once each, in the order it was unlocked. */
