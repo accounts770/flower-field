@@ -23,7 +23,7 @@
     const last = s.history[s.history.length - 1];
     if (!s.fresh && dayNo(date) <= dayNo(last.d)) {
       const have = REPEAT.filter(up);
-      if (!have.length) return { state: s, kind: "again", play: last.c, missing: "repeat 1" };
+      if (!have.length) return { state: s, kind: "again", play: last.c };   /* repeat clips are optional: without them, today's plays again */
       if (s.lastRepeat !== date) { s.repeats++; s.lastRepeat = date }
       return { state: s, kind: "repeat", play: have[(s.repeats - 1) % have.length] };
     }

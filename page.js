@@ -129,7 +129,7 @@
       holiday: () => show(r.play, "Today's reason", n),
       ending: () => show(r.play, "The last one", n),
       repeat: () => show(r.play, "Back already?", "See you tomorrow", ""),
-      again: () => show(r.play, "Today's reason", n, "Your next one comes tomorrow"),
+      again: () => show(r.play, r.play === "intro" ? "Your first one" : "Today's reason", n, "Your next one comes tomorrow"),
       favorite: () => show(r.play, "A favorite", n + ", one more time"),
       wait: () => show(null, "Hello, you", "Merry Christmas", "Scan again in a little while.")
     })[r.kind]();
